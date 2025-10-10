@@ -1,0 +1,83 @@
+version: '3.8'
+
+services:
+  # MySQL Database
+  mysql:
+    image: mysql:8.0
+    container_name: go125-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: secret
+      MYSQL_DATABASE: go125_db
+      MYSQL_USER: go125user
+      MYSQL_PASSWORD: secret
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-psecret"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - go125-network
+
+  # MongoDB Database
+  mongodb:
+    image: mongo:7.0
+    container_name: go125-mongodb
+    environment:
+      MONGO_INITDB_DATABASE: go125_db
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - go125-network
+
+
+  # Application Server (optional, for containerized deployment)
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: go125-app
+    ports:
+      - "8080:8080"  # Public HTTP Gateway (Web/App clients)
+      - "8081:8081"  # Private HTTP Gateway (Partner clients)
+      - "9090:9090"  # Internal gRPC Server (Direct gRPC)
+      - "9091:9091"  # Internal gRPC Health Server
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: go125_db
+      MYSQL_USER: go125user
+      MYSQL_PASSWORD: secret
+      MONGODB_URI: mongodb://mongodb:27017
+      MONGODB_DATABASE: go125_db
+      LOG_LEVEL: debug
+    depends_on:
+      mysql:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+    networks:
+      - go125-network
+    profiles:
+      - with-app  # Only start with: docker-compose --profile with-app up
+
+volumes:
+  mysql_data:
+    driver: local
+  mongodb_data:
+    driver: local
+
+networks:
+  go125-network:
+    driver: bridge
+

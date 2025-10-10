@@ -1,0 +1,129 @@
+syntax = "proto3";
+
+package auth.v1;
+
+option go_package = "gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/pkg/pb/auth/v1;authv1";
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+
+// AuthService handles authentication operations
+service AuthService {
+  // Login authenticates user and returns access token
+  rpc Login(LoginRequest) returns (LoginResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/login"
+      body: "*"
+    };
+  }
+
+  // RefreshToken refreshes an access token using refresh token
+  rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/refresh"
+      body: "*"
+    };
+  }
+
+  // Logout invalidates current token
+  rpc Logout(LogoutRequest) returns (LogoutResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/logout"
+      body: "*"
+    };
+  }
+
+  // ValidateToken validates current token and returns claims
+  rpc ValidateToken(ValidateTokenRequest) returns (ValidateTokenResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/auth/validate"
+    };
+  }
+
+  // GenerateAPIKey generates a new API key (admin only)
+  rpc GenerateAPIKey(GenerateAPIKeyRequest) returns (GenerateAPIKeyResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/api-key"
+      body: "*"
+    };
+  }
+}
+
+// LoginRequest contains user credentials
+message LoginRequest {
+  string username = 1;
+  string password = 2;
+  string grant_type = 3; // "password" or "api_key"
+}
+
+// LoginResponse contains authentication tokens
+message LoginResponse {
+  string access_token = 1;
+  string refresh_token = 2;
+  string token_type = 3;
+  int64 expires_in = 4;
+  google.protobuf.Timestamp issued_at = 5;
+  UserInfo user_info = 6;
+}
+
+// UserInfo contains basic user information
+message UserInfo {
+  string user_id = 1;
+  string username = 2;
+  string email = 3;
+  repeated string roles = 4;
+  repeated string permissions = 5;
+}
+
+// RefreshTokenRequest contains refresh token
+message RefreshTokenRequest {
+  string refresh_token = 1;
+}
+
+// RefreshTokenResponse contains new access token
+message RefreshTokenResponse {
+  string access_token = 1;
+  string token_type = 2;
+  int64 expires_in = 3;
+  google.protobuf.Timestamp issued_at = 4;
+}
+
+// LogoutRequest contains token to invalidate
+message LogoutRequest {
+  string token = 1;
+}
+
+// LogoutResponse confirms logout
+message LogoutResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+// ValidateTokenRequest validates current token from header
+message ValidateTokenRequest {
+  // Token will be extracted from Authorization header
+}
+
+// ValidateTokenResponse returns token validation result
+message ValidateTokenResponse {
+  bool valid = 1;
+  UserInfo user_info = 2;
+  google.protobuf.Timestamp expires_at = 3;
+}
+
+// GenerateAPIKeyRequest for generating new API key
+message GenerateAPIKeyRequest {
+  string name = 1;
+  string description = 2;
+  repeated string permissions = 3;
+  google.protobuf.Timestamp expires_at = 4;
+}
+
+// GenerateAPIKeyResponse contains generated API key
+message GenerateAPIKeyResponse {
+  string api_key = 1;
+  string key_id = 2;
+  google.protobuf.Timestamp created_at = 3;
+  google.protobuf.Timestamp expires_at = 4;
+}
+
