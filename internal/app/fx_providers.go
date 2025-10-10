@@ -20,7 +20,6 @@ import (
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/pkg/logger"
 )
 
-// FXProviders provides all dependencies for the application
 var FXProviders = fx.Options(
 	// Core infrastructure
 	CoreModule,
@@ -43,10 +42,6 @@ var FXProviders = fx.Options(
 	// Application orchestration
 	AppModule,
 )
-
-// =============================================================================
-// CORE MODULE - Basic infrastructure (Config, Logger)
-// =============================================================================
 
 var CoreModule = fx.Module("core",
 	fx.Provide(NewConfig),
@@ -108,11 +103,6 @@ var AppModule = fx.Module("app",
 	fx.Provide(NewApplication),
 )
 
-// =============================================================================
-// PROVIDER FUNCTIONS
-// =============================================================================
-
-// NewConfig creates a new configuration
 func NewConfig() *config.Config {
 	configPath := "config/config.yaml"
 	return config.LoadWithDefaults(configPath)

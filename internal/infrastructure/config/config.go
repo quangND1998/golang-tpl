@@ -82,7 +82,7 @@ type APIKeyConfig struct {
 }
 
 type JWTConfig struct {
-	SecretKey      string        `yaml:"secret_key" env:"JWT_SECRET_KEY" env-default:"your-256-bit-secret"`
+	SecretKey      string        `yaml:"secret_key" env:"JWT_SECRET_KEY"`
 	Issuer         string        `yaml:"issuer" env:"JWT_ISSUER" env-default:"go125-service"`
 	ExpirationTime time.Duration `yaml:"expiration_time" env:"JWT_EXPIRATION_TIME" env-default:"24h"`
 }
@@ -106,5 +106,36 @@ func LoadWithDefaults(configPath string) *Config {
 		_ = cleanenv.ReadEnv(cfg)
 	}
 
+	// Validate required secrets
+	if err := cfg.Validate(); err != nil {
+		panic(fmt.Errorf("configuration validation failed: %w", err))
+	}
+
 	return cfg
+}
+
+// Validate validates the configuration for required secrets and security
+func (c *Config) Validate() error {
+	// Validate JWT Secret
+	if c.Auth.JWT.SecretKey == "" {
+		return fmt.Errorf("JWT_SECRET_KEY is required - set environment variable or config file")
+	}
+
+	if len(c.Auth.JWT.SecretKey) < 32 {
+		return fmt.Errorf("JWT_SECRET_KEY must be at least 32 characters for security")
+	}
+
+	// Validate API Keys
+	if len(c.Auth.APIKey.Keys) == 0 {
+		return fmt.Errorf("API_KEYS is required - set environment variable or config file")
+	}
+
+	// Validate each API key length
+	for i, key := range c.Auth.APIKey.Keys {
+		if len(key) < 16 {
+			return fmt.Errorf("API key %d must be at least 16 characters for security", i+1)
+		}
+	}
+
+	return nil
 }
