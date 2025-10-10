@@ -62,7 +62,7 @@ var DomainModule = fx.Module("domain",
 
 var ApplicationModule = fx.Module("application",
 	fx.Provide(NewProductApplicationService),
-	fx.Provide(NewAuthService),
+	fx.Provide(NewAuthApplicationService),
 	fx.Provide(NewProductUseCase),
 )
 
@@ -148,8 +148,8 @@ func NewProductUseCase(productAppService *appservice.ProductApplicationService) 
 	return productAppService
 }
 
-func NewAuthService(cfg *config.Config, logger *logger.Logger) *appservice.AuthService {
-	return appservice.NewAuthService(cfg, logger)
+func NewAuthApplicationService(cfg *config.Config, logger *logger.Logger) *appservice.AuthService {
+	return appservice.NewAuthApplicationService(cfg, logger)
 }
 
 // NewProductHandler creates a new product handler
