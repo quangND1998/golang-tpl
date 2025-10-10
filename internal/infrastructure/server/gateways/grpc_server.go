@@ -18,28 +18,31 @@ import (
 
 // GRPCServer handles internal gRPC requests
 type GRPCServer struct {
-	port           int
-	config         *config.Config
-	logger         *logger.Logger
-	grpcServer     *grpc.Server
-	healthServer   *health.Server
-	productHandler *grpchandlers.ProductHandler
-	authHandler    *grpchandlers.AuthHandler
+	port                  int
+	config                *config.Config
+	logger                *logger.Logger
+	grpcServer            *grpc.Server
+	healthServer          *health.Server
+	productCommandHandler *grpchandlers.ProductCommandHandler
+	productQueryHandler   *grpchandlers.ProductQueryHandler
+	authHandler           *grpchandlers.AuthHandler
 }
 
 // NewGRPCServer creates a new internal gRPC server
 func NewGRPCServer(
 	cfg *config.Config,
 	logger *logger.Logger,
-	productHandler *grpchandlers.ProductHandler,
+	productCommandHandler *grpchandlers.ProductCommandHandler,
+	productQueryHandler *grpchandlers.ProductQueryHandler,
 	authHandler *grpchandlers.AuthHandler,
 ) *GRPCServer {
 	return &GRPCServer{
-		port:           cfg.Server.InternalPort,
-		config:         cfg,
-		logger:         logger,
-		productHandler: productHandler,
-		authHandler:    authHandler,
+		port:                  cfg.Server.InternalPort,
+		config:                cfg,
+		logger:                logger,
+		productCommandHandler: productCommandHandler,
+		productQueryHandler:   productQueryHandler,
+		authHandler:           authHandler,
 	}
 }
 
@@ -95,7 +98,8 @@ func (s *GRPCServer) setupHealthServer() error {
 
 	// Set service status to serving
 	s.healthServer.SetServingStatus("", grpc_health_v1.HealthCheckResponse_SERVING)
-	s.healthServer.SetServingStatus("ProductService", grpc_health_v1.HealthCheckResponse_SERVING)
+	s.healthServer.SetServingStatus("ProductCommandService", grpc_health_v1.HealthCheckResponse_SERVING)
+	s.healthServer.SetServingStatus("ProductQueryService", grpc_health_v1.HealthCheckResponse_SERVING)
 	s.healthServer.SetServingStatus("AuthService", grpc_health_v1.HealthCheckResponse_SERVING)
 
 	s.logger.Info("gRPC health server configured")
@@ -111,7 +115,7 @@ func (s *GRPCServer) registerServices() error {
 	reflection.Register(s.grpcServer)
 
 	s.logger.Info("gRPC services registered",
-		"services", []string{"ProductService", "AuthService", "HealthCheck"})
+		"services", []string{"ProductCommandService", "ProductQueryService", "AuthService", "HealthCheck"})
 
 	return nil
 }

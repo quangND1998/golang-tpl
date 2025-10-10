@@ -64,6 +64,8 @@ var ApplicationModule = fx.Module("application",
 	fx.Provide(NewProductApplicationService),
 	fx.Provide(NewAuthApplicationService),
 	fx.Provide(NewProductUseCase),
+	fx.Provide(NewProductCommandUseCase),
+	fx.Provide(NewProductQueryUseCase),
 )
 
 // =============================================================================
@@ -71,7 +73,8 @@ var ApplicationModule = fx.Module("application",
 // =============================================================================
 
 var InterfaceModule = fx.Module("interface",
-	fx.Provide(NewProductHandler),
+	fx.Provide(NewProductCommandHandler),
+	fx.Provide(NewProductQueryHandler),
 	fx.Provide(NewAuthHandler),
 )
 
@@ -143,8 +146,15 @@ func NewProductApplicationService(
 	return appservice.NewProductApplicationService(productRepo, activityRepo, productDomainSvc, logger)
 }
 
-// NewProductUseCase creates a new product use case
 func NewProductUseCase(productAppService *appservice.ProductApplicationService) usecase.ProductUseCase {
+	return productAppService
+}
+
+func NewProductCommandUseCase(productAppService *appservice.ProductApplicationService) usecase.ProductCommandUseCase {
+	return productAppService
+}
+
+func NewProductQueryUseCase(productAppService *appservice.ProductApplicationService) usecase.ProductQueryUseCase {
 	return productAppService
 }
 
@@ -152,9 +162,14 @@ func NewAuthApplicationService(cfg *config.Config, logger *logger.Logger) *appse
 	return appservice.NewAuthApplicationService(cfg, logger)
 }
 
-// NewProductHandler creates a new product handler
-func NewProductHandler(productUseCase usecase.ProductUseCase, logger *logger.Logger) *grpc.ProductHandler {
-	return grpc.NewProductHandler(productUseCase, logger)
+// NewProductCommandHandler creates a new product command handler
+func NewProductCommandHandler(productCommandUseCase usecase.ProductCommandUseCase, logger *logger.Logger) *grpc.ProductCommandHandler {
+	return grpc.NewProductCommandHandler(productCommandUseCase, logger)
+}
+
+// NewProductQueryHandler creates a new product query handler
+func NewProductQueryHandler(productQueryUseCase usecase.ProductQueryUseCase, logger *logger.Logger) *grpc.ProductQueryHandler {
+	return grpc.NewProductQueryHandler(productQueryUseCase, logger)
 }
 
 // NewAuthHandler creates a new auth handler
@@ -166,10 +181,11 @@ func NewAuthHandler(authService *appservice.AuthService, logger *logger.Logger) 
 func NewServer(
 	cfg *config.Config,
 	log *logger.Logger,
-	productHandler *grpc.ProductHandler,
+	productCommandHandler *grpc.ProductCommandHandler,
+	productQueryHandler *grpc.ProductQueryHandler,
 	authHandler *grpc.AuthHandler,
 ) *server.Server {
-	return server.NewServer(cfg, log, productHandler, authHandler)
+	return server.NewServer(cfg, log, productCommandHandler, productQueryHandler, authHandler)
 }
 
 // NewApplication creates a new application

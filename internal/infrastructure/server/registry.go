@@ -20,15 +20,21 @@ type GatewayRegistrar func(context.Context, *runtime.ServeMux, string, []grpc.Di
 
 // ServiceHandlers contains all gRPC service handlers
 type ServiceHandlers struct {
-	ProductHandler *grpchandlers.ProductHandler
-	AuthHandler    *grpchandlers.AuthHandler
+	ProductCommandHandler *grpchandlers.ProductCommandHandler
+	ProductQueryHandler   *grpchandlers.ProductQueryHandler
+	AuthHandler           *grpchandlers.AuthHandler
 }
 
 func AllGRPCServices(handlers *ServiceHandlers) []ServiceRegistrar {
 	return []ServiceRegistrar{
-		// Product Service
+		// Product Command Service
 		func(s *grpc.Server) error {
-			productv1.RegisterProductServiceServer(s, handlers.ProductHandler)
+			productv1.RegisterProductCommandServiceServer(s, handlers.ProductCommandHandler)
+			return nil
+		},
+		// Product Query Service
+		func(s *grpc.Server) error {
+			productv1.RegisterProductQueryServiceServer(s, handlers.ProductQueryHandler)
 			return nil
 		},
 		// Auth Service
@@ -43,7 +49,8 @@ func AllGRPCServices(handlers *ServiceHandlers) []ServiceRegistrar {
 // ⭐ CHỈ CẦN THÊM VÀO ĐÂY KHI CÓ SERVICE MỚI!
 func AllGatewayServices() []GatewayRegistrar {
 	return []GatewayRegistrar{
-		productv1.RegisterProductServiceHandlerFromEndpoint,
+		productv1.RegisterProductCommandServiceHandlerFromEndpoint,
+		productv1.RegisterProductQueryServiceHandlerFromEndpoint,
 		authv1.RegisterAuthServiceHandlerFromEndpoint,
 
 		// 🚀 Thêm service mới ở đây:

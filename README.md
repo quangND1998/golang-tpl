@@ -1,6 +1,6 @@
 # 🚀 Go125-TPL - Clean Architecture Template
 
-Template dự án Go sử dụng **Clean Architecture**, **Domain-Driven Design (DDD)**, và **Event-Driven Architecture** với **Three-Port Smart Interceptors Architecture**.
+Template dự án Go sử dụng **Clean Architecture**, **Domain-Driven Design (DDD)**, **CQRS Patterns**, và **Event-Driven Architecture** với **Three-Port Smart Interceptors Architecture**.
 
 ## 🎯 Kiến trúc
 

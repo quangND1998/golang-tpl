@@ -13,27 +13,30 @@ import (
 
 // Server represents the main server orchestrator
 type Server struct {
-	config             *config.Config
-	logger             *logger.Logger
-	internalGRPCServer *gateways.GRPCServer
-	publicHTTPGateway  *gateways.PublicGateway
-	privateHTTPGateway *gateways.PrivateGateway
-	productHandler     *grpc.ProductHandler
-	authHandler        *grpc.AuthHandler
+	config                *config.Config
+	logger                *logger.Logger
+	internalGRPCServer    *gateways.GRPCServer
+	publicHTTPGateway     *gateways.PublicGateway
+	privateHTTPGateway    *gateways.PrivateGateway
+	productCommandHandler *grpc.ProductCommandHandler
+	productQueryHandler   *grpc.ProductQueryHandler
+	authHandler           *grpc.AuthHandler
 }
 
 // NewServer creates a new server instance
 func NewServer(
 	cfg *config.Config,
 	logger *logger.Logger,
-	productHandler *grpc.ProductHandler,
+	productCommandHandler *grpc.ProductCommandHandler,
+	productQueryHandler *grpc.ProductQueryHandler,
 	authHandler *grpc.AuthHandler,
 ) *Server {
 	return &Server{
-		config:         cfg,
-		logger:         logger,
-		productHandler: productHandler,
-		authHandler:    authHandler,
+		config:                cfg,
+		logger:                logger,
+		productCommandHandler: productCommandHandler,
+		productQueryHandler:   productQueryHandler,
+		authHandler:           authHandler,
 	}
 }
 
@@ -48,7 +51,7 @@ func (s *Server) Start() error {
 
 	// Initialize internal gRPC server
 	if s.config.Server.GRPCEnabled {
-		s.internalGRPCServer = gateways.NewGRPCServer(s.config, s.logger, s.productHandler, s.authHandler)
+		s.internalGRPCServer = gateways.NewGRPCServer(s.config, s.logger, s.productCommandHandler, s.productQueryHandler, s.authHandler)
 		if err := s.internalGRPCServer.Start(); err != nil {
 			return fmt.Errorf("failed to start internal gRPC server: %w", err)
 		}

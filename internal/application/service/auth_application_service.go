@@ -42,7 +42,6 @@ type APIKeyInfo struct {
 	Permissions []string  `json:"permissions"`
 }
 
-// NewAuthApplicationService creates a new authentication application service
 func NewAuthApplicationService(cfg *config.Config, logger *logger.Logger) *AuthService {
 	return &AuthService{
 		config: cfg,

@@ -7,19 +7,8 @@ option go_package = "gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/pkg/pb/pro
 import "google/api/annotations.proto";
 import "google/protobuf/timestamp.proto";
 
-service ProductService {
-  rpc GetProduct(GetProductRequest) returns (GetProductResponse) {
-    option (google.api.http) = {
-      get: "/api/v1/products/{id}"
-    };
-  }
-
-  rpc ListProducts(ListProductsRequest) returns (ListProductsResponse) {
-    option (google.api.http) = {
-      get: "/api/v1/products"
-    };
-  }
-
+// ProductCommandService handles COMMAND operations (Create, Update, Delete, AddStock)
+service ProductCommandService {
   rpc CreateProduct(CreateProductRequest) returns (CreateProductResponse) {
     option (google.api.http) = {
       post: "/api/v1/products"
@@ -37,6 +26,28 @@ service ProductService {
   rpc DeleteProduct(DeleteProductRequest) returns (DeleteProductResponse) {
     option (google.api.http) = {
       delete: "/api/v1/products/{id}"
+    };
+  }
+
+  rpc AddStock(AddStockRequest) returns (AddStockResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/products/{product_id}/stock"
+      body: "*"
+    };
+  }
+}
+
+// ProductQueryService handles QUERY operations (Get, List)
+service ProductQueryService {
+  rpc GetProduct(GetProductRequest) returns (GetProductResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/products/{id}"
+    };
+  }
+
+  rpc ListProducts(ListProductsRequest) returns (ListProductsResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/products"
     };
   }
 }
@@ -84,6 +95,7 @@ message CreateProductRequest {
   string currency = 4;
   string category = 5;
   int32 stock = 6;
+  string user_id = 7;
 }
 
 message CreateProductResponse {
@@ -99,6 +111,7 @@ message UpdateProductRequest {
   string category = 6;
   int32 stock = 7;
   string status = 8;
+  string user_id = 9;
 }
 
 message UpdateProductResponse {
@@ -107,8 +120,22 @@ message UpdateProductResponse {
 
 message DeleteProductRequest {
   string id = 1;
+  string user_id = 2;
 }
 
 message DeleteProductResponse {
   bool success = 1;
+  string message = 2;
+}
+
+message AddStockRequest {
+  string product_id = 1;
+  int32 quantity = 2;
+  string supplier_id = 3;
+  string user_id = 4;
+}
+
+message AddStockResponse {
+  bool success = 1;
+  string message = 2;
 }
