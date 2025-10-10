@@ -48,10 +48,6 @@ var CoreModule = fx.Module("core",
 	fx.Provide(NewLogger),
 )
 
-// =============================================================================
-// DATABASE MODULE - Database connections and management
-// =============================================================================
-
 var DatabaseModule = fx.Module("database",
 	fx.Provide(NewMySQLConnection),
 	fx.Provide(NewMongoDBConnection),
@@ -60,17 +56,9 @@ var DatabaseModule = fx.Module("database",
 	fx.Provide(NewActivityRepository),
 )
 
-// =============================================================================
-// DOMAIN MODULE - Domain services and business logic
-// =============================================================================
-
 var DomainModule = fx.Module("domain",
 	fx.Provide(NewProductDomainService),
 )
-
-// =============================================================================
-// APPLICATION MODULE - Application services and use cases
-// =============================================================================
 
 var ApplicationModule = fx.Module("application",
 	fx.Provide(NewProductApplicationService),
@@ -108,7 +96,6 @@ func NewConfig() *config.Config {
 	return config.LoadWithDefaults(configPath)
 }
 
-// NewLogger creates a new logger
 func NewLogger(cfg *config.Config) *logger.Logger {
 	return logger.New(logger.Config{
 		Level:     cfg.Logging.Level,
@@ -117,18 +104,16 @@ func NewLogger(cfg *config.Config) *logger.Logger {
 	})
 }
 
-// NewMySQLConnection creates a new MySQL connection
 func NewMySQLConnection(cfg *config.Config) (*sqlx.DB, error) {
-	return mysql.NewConnection(cfg.Database.MySQL)
+	ctx := context.Background()
+	return mysql.NewConnection(ctx, cfg.Database.MySQL)
 }
 
-// NewMongoDBConnection creates a new MongoDB connection
 func NewMongoDBConnection(cfg *config.Config) (*mongo.Database, error) {
 	ctx := context.Background()
 	return mongodb.NewConnection(ctx, cfg.Database.MongoDB)
 }
 
-// NewDatabaseManager creates a new database manager
 func NewDatabaseManager(
 	mysqlConn *sqlx.DB,
 	mongoConn *mongo.Database,
@@ -137,22 +122,18 @@ func NewDatabaseManager(
 	return persistence.NewDatabaseManager(mysqlConn, mongoConn, log)
 }
 
-// NewProductRepository creates a new product repository
 func NewProductRepository(mysqlConn *sqlx.DB) repository.ProductRepository {
 	return mysql.NewProductStore(mysqlConn)
 }
 
-// NewActivityRepository creates a new activity repository
 func NewActivityRepository(mongoConn *mongo.Database) repository.ActivityRepository {
 	return mongodb.NewActivityStore(mongoConn)
 }
 
-// NewProductDomainService creates a new product domain service
 func NewProductDomainService(productRepo repository.ProductRepository) *domainservice.ProductDomainService {
 	return domainservice.NewProductDomainService(productRepo)
 }
 
-// NewProductApplicationService creates a new product application service
 func NewProductApplicationService(
 	productRepo repository.ProductRepository,
 	activityRepo repository.ActivityRepository,
@@ -167,7 +148,6 @@ func NewProductUseCase(productAppService *appservice.ProductApplicationService) 
 	return productAppService
 }
 
-// NewAuthService creates a new auth service
 func NewAuthService(cfg *config.Config, logger *logger.Logger) *appservice.AuthService {
 	return appservice.NewAuthService(cfg, logger)
 }

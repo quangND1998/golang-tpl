@@ -1,6 +1,7 @@
 package mysql
 
 import (
+	"context"
 	"fmt"
 
 	_ "github.com/go-sql-driver/mysql"
@@ -8,9 +9,8 @@ import (
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/internal/infrastructure/config"
 )
 
-// NewConnection creates a new MySQL database connection
-func NewConnection(cfg config.MySQLConfig) (*sqlx.DB, error) {
-	db, err := sqlx.Connect("mysql", cfg.DSN())
+func NewConnection(ctx context.Context, cfg config.MySQLConfig) (*sqlx.DB, error) {
+	db, err := sqlx.ConnectContext(ctx, "mysql", cfg.DSN())
 	if err != nil {
 		return nil, fmt.Errorf("failed to connect to MySQL: %w", err)
 	}
@@ -20,10 +20,19 @@ func NewConnection(cfg config.MySQLConfig) (*sqlx.DB, error) {
 	db.SetMaxIdleConns(cfg.MaxIdleConns)
 	db.SetConnMaxLifetime(cfg.ConnMaxLifetime)
 
-	// Ping to verify connection
-	if err := db.Ping(); err != nil {
+	// Test connection with timeout
+	pingCtx, cancel := context.WithTimeout(ctx, cfg.Timeout)
+	defer cancel()
+
+	if err := db.PingContext(pingCtx); err != nil {
+		// Cleanup connection if ping fails
+		if closeErr := db.Close(); closeErr != nil {
+			return nil, fmt.Errorf("failed to close MySQL connection: %w (cleanup error: %v)", err, closeErr)
+		}
 		return nil, fmt.Errorf("failed to ping MySQL: %w", err)
 	}
 
 	return db, nil
 }
+
+// check done

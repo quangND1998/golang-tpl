@@ -10,12 +10,10 @@ import (
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/internal/domain/repository"
 )
 
-// ProductStore implements repository.ProductRepository for MySQL
 type ProductStore struct {
 	db sqlx.ExtContext // Can be *sqlx.DB or *sqlx.Tx
 }
 
-// NewProductStore creates a new MySQL product store
 func NewProductStore(db *sqlx.DB) *ProductStore {
 	return &ProductStore{db: db}
 }

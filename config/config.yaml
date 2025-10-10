@@ -22,6 +22,7 @@ database:
     max_open_conns: 25
     max_idle_conns: 5
     conn_max_lifetime: 5m
+    timeout: 10s
     
   # NoSQL Database (MongoDB)
   mongodb:
@@ -39,8 +40,7 @@ logging:
   
 cors:
   allowed_origins:
-    - http://localhost:3000
-    - http://localhost:8080
+    - "*"
   allowed_methods:
     - GET
     - POST
@@ -52,6 +52,8 @@ cors:
   allow_credentials: true
 
 # Authentication Configuration
+# your-super-secret-jwt-key-that-is-at-least-32-characters-long
+# key length > 16
 auth:
   jwt:
     secret_key: "your-super-secret-jwt-key-that-is-at-least-32-characters-long"
@@ -70,3 +72,4 @@ auth:
       - "internal-service-api-key-with-high-privileges"
       # Testing/Development
       - "test-api-key-for-development-and-testing-purposes"
+# check done

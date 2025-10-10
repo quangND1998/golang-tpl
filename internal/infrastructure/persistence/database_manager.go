@@ -12,7 +12,6 @@ import (
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/pkg/logger"
 )
 
-// DatabaseManager quản lý database connections một cách đơn giản
 type DatabaseManager struct {
 	mysql  *sqlx.DB
 	mongo  *mongo.Database
@@ -21,7 +20,6 @@ type DatabaseManager struct {
 	mu     sync.RWMutex
 }
 
-// NewDatabaseManager tạo database manager mới
 func NewDatabaseManager(mysql *sqlx.DB, mongo *mongo.Database, logger *logger.Logger) *DatabaseManager {
 	return &DatabaseManager{
 		mysql:  mysql,

@@ -26,7 +26,6 @@ var _ usecase.ProductCommandUseCase = (*ProductApplicationService)(nil)
 var _ usecase.ProductQueryUseCase = (*ProductApplicationService)(nil)
 var _ usecase.ProductUseCase = (*ProductApplicationService)(nil)
 
-// NewProductApplicationService creates a new application service
 func NewProductApplicationService(
 	productRepo repository.ProductRepository,
 	activityRepo repository.ActivityRepository,

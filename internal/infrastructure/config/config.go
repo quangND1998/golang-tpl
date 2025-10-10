@@ -41,6 +41,7 @@ type MySQLConfig struct {
 	MaxOpenConns    int           `yaml:"max_open_conns" env:"MYSQL_MAX_OPEN_CONNS" env-default:"25"`
 	MaxIdleConns    int           `yaml:"max_idle_conns" env:"MYSQL_MAX_IDLE_CONNS" env-default:"5"`
 	ConnMaxLifetime time.Duration `yaml:"conn_max_lifetime" env:"MYSQL_CONN_MAX_LIFETIME" env-default:"5m"`
+	Timeout         time.Duration `yaml:"timeout" env:"MYSQL_TIMEOUT" env-default:"10s"`
 }
 
 func (m MySQLConfig) DSN() string {
@@ -114,9 +115,7 @@ func LoadWithDefaults(configPath string) *Config {
 	return cfg
 }
 
-// Validate validates the configuration for required secrets and security
 func (c *Config) Validate() error {
-	// Validate JWT Secret
 	if c.Auth.JWT.SecretKey == "" {
 		return fmt.Errorf("JWT_SECRET_KEY is required - set environment variable or config file")
 	}
@@ -125,12 +124,10 @@ func (c *Config) Validate() error {
 		return fmt.Errorf("JWT_SECRET_KEY must be at least 32 characters for security")
 	}
 
-	// Validate API Keys
 	if len(c.Auth.APIKey.Keys) == 0 {
 		return fmt.Errorf("API_KEYS is required - set environment variable or config file")
 	}
 
-	// Validate each API key length
 	for i, key := range c.Auth.APIKey.Keys {
 		if len(key) < 16 {
 			return fmt.Errorf("API key %d must be at least 16 characters for security", i+1)
@@ -139,3 +136,5 @@ func (c *Config) Validate() error {
 
 	return nil
 }
+
+// check done

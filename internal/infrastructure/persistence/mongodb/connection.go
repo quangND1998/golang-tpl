@@ -21,16 +21,19 @@ func NewConnection(ctx context.Context, cfg config.MongoDBConfig) (*mongo.Databa
 		return nil, fmt.Errorf("failed to connect to MongoDB: %w", err)
 	}
 
-	// Ping to verify connection
 	pingCtx, cancel := context.WithTimeout(ctx, cfg.Timeout)
 	defer cancel()
 
 	if err := client.Ping(pingCtx, nil); err != nil {
 		// Cleanup client if ping fails
-		client.Disconnect(ctx)
+		if disconnectErr := client.Disconnect(ctx); disconnectErr != nil {
+			return nil, fmt.Errorf("failed to disconnect MongoDB: %w (cleanup error: %v)", err, disconnectErr)
+		}
 		return nil, fmt.Errorf("failed to ping MongoDB: %w", err)
 	}
 
 	db := client.Database(cfg.Database)
 	return db, nil
 }
+
+// check done

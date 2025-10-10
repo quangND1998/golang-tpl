@@ -8,14 +8,10 @@ import (
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/internal/domain/repository"
 )
 
-// ProductDomainService chứa BUSINESS LOGIC phức tạp
-// mà không thuộc về một entity cụ thể
-// hoặc cần tương tác giữa nhiều aggregates
 type ProductDomainService struct {
 	productRepo repository.ProductRepository
 }
 
-// NewProductDomainService creates a new domain service
 func NewProductDomainService(productRepo repository.ProductRepository) *ProductDomainService {
 	return &ProductDomainService{
 		productRepo: productRepo,

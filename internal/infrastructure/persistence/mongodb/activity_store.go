@@ -12,13 +12,11 @@ import (
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/internal/domain/repository"
 )
 
-// ActivityStore implements repository.ActivityRepository for MongoDB
 type ActivityStore struct {
 	db         *mongo.Database
 	collection *mongo.Collection
 }
 
-// NewActivityStore creates a new MongoDB activity store
 func NewActivityStore(db *mongo.Database) *ActivityStore {
 	return &ActivityStore{
 		db:         db,
