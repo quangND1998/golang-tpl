@@ -68,27 +68,15 @@ var ApplicationModule = fx.Module("application",
 	fx.Provide(NewProductQueryUseCase),
 )
 
-// =============================================================================
-// INTERFACE MODULE - gRPC handlers and external interfaces
-// =============================================================================
-
 var InterfaceModule = fx.Module("interface",
 	fx.Provide(NewProductCommandHandler),
 	fx.Provide(NewProductQueryHandler),
 	fx.Provide(NewAuthHandler),
 )
 
-// =============================================================================
-// SERVER MODULE - Server infrastructure
-// =============================================================================
-
 var ServerModule = fx.Module("server",
 	fx.Provide(NewServer),
 )
-
-// =============================================================================
-// APP MODULE - Application orchestration
-// =============================================================================
 
 var AppModule = fx.Module("app",
 	fx.Provide(NewApplication),
@@ -162,22 +150,18 @@ func NewAuthApplicationService(cfg *config.Config, logger *logger.Logger) *appse
 	return appservice.NewAuthApplicationService(cfg, logger)
 }
 
-// NewProductCommandHandler creates a new product command handler
 func NewProductCommandHandler(productCommandUseCase usecase.ProductCommandUseCase, logger *logger.Logger) *grpc.ProductCommandHandler {
 	return grpc.NewProductCommandHandler(productCommandUseCase, logger)
 }
 
-// NewProductQueryHandler creates a new product query handler
 func NewProductQueryHandler(productQueryUseCase usecase.ProductQueryUseCase, logger *logger.Logger) *grpc.ProductQueryHandler {
 	return grpc.NewProductQueryHandler(productQueryUseCase, logger)
 }
 
-// NewAuthHandler creates a new auth handler
 func NewAuthHandler(authService *appservice.AuthService, logger *logger.Logger) *grpc.AuthHandler {
 	return grpc.NewAuthHandler(authService, logger)
 }
 
-// NewServer creates a new server
 func NewServer(
 	cfg *config.Config,
 	log *logger.Logger,
@@ -188,7 +172,6 @@ func NewServer(
 	return server.NewServer(cfg, log, productCommandHandler, productQueryHandler, authHandler)
 }
 
-// NewApplication creates a new application
 func NewApplication(
 	cfg *config.Config,
 	log *logger.Logger,
@@ -202,3 +185,5 @@ func NewApplication(
 		databaseManager: dbManager,
 	}
 }
+
+// check done

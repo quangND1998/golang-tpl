@@ -28,7 +28,6 @@ type GRPCManager struct {
 	initialized    bool
 }
 
-// NewGRPCManager creates a new gRPC connection manager
 func NewGRPCManager(target string, cfg *config.Config, log *logger.Logger) *GRPCManager {
 	return &GRPCManager{
 		target:         target,

@@ -19,7 +19,6 @@ func main() {
 	).Run()
 }
 
-// StartApplication starts the application using FX lifecycle
 func StartApplication(
 	lc fx.Lifecycle,
 	application *app.Application,

@@ -21,7 +21,6 @@ type AuthHandler struct {
 	logger      *logger.Logger
 }
 
-// NewAuthHandler creates a new auth handler
 func NewAuthHandler(authService *service.AuthService, logger *logger.Logger) *AuthHandler {
 	return &AuthHandler{
 		authService: authService,

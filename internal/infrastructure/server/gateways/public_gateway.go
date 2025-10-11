@@ -24,7 +24,6 @@ type PublicGateway struct {
 	grpcManager *connections.GRPCManager
 }
 
-// NewPublicGateway creates a new public HTTP gateway
 func NewPublicGateway(
 	cfg *config.Config,
 	logger *logger.Logger,
@@ -36,7 +35,6 @@ func NewPublicGateway(
 	}
 }
 
-// Start starts the public HTTP gateway
 func (g *PublicGateway) Start() error {
 	g.logger.Info("Starting public HTTP gateway", "port", g.port)
 
@@ -86,7 +84,6 @@ func (g *PublicGateway) Shutdown(ctx context.Context) error {
 	return nil
 }
 
-// setupGRPCConnectionManager sets up the gRPC connection manager
 func (g *PublicGateway) setupGRPCConnectionManager() error {
 	g.grpcManager = connections.NewGRPCManager(
 		fmt.Sprintf("localhost:%d", g.config.Server.InternalPort),

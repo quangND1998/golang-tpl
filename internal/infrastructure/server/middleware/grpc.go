@@ -11,7 +11,6 @@ import (
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/pkg/logger"
 )
 
-// GRPCUnaryInterceptor provides logging and error handling for unary gRPC calls
 func GRPCUnaryInterceptor(log *logger.Logger) grpc.UnaryServerInterceptor {
 	return func(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (interface{}, error) {
 		start := time.Now()
@@ -46,7 +45,6 @@ func GRPCUnaryInterceptor(log *logger.Logger) grpc.UnaryServerInterceptor {
 	}
 }
 
-// GRPCStreamInterceptor provides logging and error handling for streaming gRPC calls
 func GRPCStreamInterceptor(log *logger.Logger) grpc.StreamServerInterceptor {
 	return func(srv interface{}, ss grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
 		start := time.Now()

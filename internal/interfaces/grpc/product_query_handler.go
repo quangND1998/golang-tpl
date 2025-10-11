@@ -15,15 +15,12 @@ import (
 	productv1 "gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/pkg/pb/product/v1"
 )
 
-// ProductQueryHandler implements ProductQueryServiceServer (Interface/Adapter layer)
-// Chỉ xử lý QUERY operations (Get, List)
 type ProductQueryHandler struct {
 	productv1.UnimplementedProductQueryServiceServer
 	productQueryUseCase usecase.ProductQueryUseCase
 	logger              *logger.Logger
 }
 
-// NewProductQueryHandler creates a new product query handler
 func NewProductQueryHandler(productQueryUseCase usecase.ProductQueryUseCase, logger *logger.Logger) *ProductQueryHandler {
 	return &ProductQueryHandler{
 		productQueryUseCase: productQueryUseCase,

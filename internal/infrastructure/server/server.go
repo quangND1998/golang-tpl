@@ -23,7 +23,6 @@ type Server struct {
 	authHandler           *grpc.AuthHandler
 }
 
-// NewServer creates a new server instance
 func NewServer(
 	cfg *config.Config,
 	logger *logger.Logger,
@@ -40,7 +39,6 @@ func NewServer(
 	}
 }
 
-// Start initializes and starts all server components
 func (s *Server) Start() error {
 	s.logger.Info("Starting server with configuration",
 		"public_port", s.config.Server.PublicPort,

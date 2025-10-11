@@ -28,7 +28,6 @@ type GRPCServer struct {
 	authHandler           *grpchandlers.AuthHandler
 }
 
-// NewGRPCServer creates a new internal gRPC server
 func NewGRPCServer(
 	cfg *config.Config,
 	logger *logger.Logger,
@@ -46,27 +45,29 @@ func NewGRPCServer(
 	}
 }
 
-// Start starts the internal gRPC server
 func (s *GRPCServer) Start() error {
-	s.logger.Info("Starting internal gRPC server", "port", s.port, "health_port", 9091, "interceptors", "smart-routing")
+	s.logger.Info("Starting internal gRPC server", "port", s.port)
 
-	// Create gRPC server with interceptors
+	// todonamdam: chưa có smart routing
 	s.grpcServer = grpc.NewServer(
 		grpc.UnaryInterceptor(middleware.GRPCUnaryInterceptor(s.logger)),
 		grpc.StreamInterceptor(middleware.GRPCStreamInterceptor(s.logger)),
 	)
 
 	// Setup health server
+	//todonamdam: nó hoạt động thế nào ? đã triển khai xong chưa ?
 	if err := s.setupHealthServer(); err != nil {
 		return fmt.Errorf("failed to setup health server: %w", err)
 	}
 
 	// Register services
+	//todonamdam: chưa có register ?
 	if err := s.registerServices(); err != nil {
 		return fmt.Errorf("failed to register services: %w", err)
 	}
 
 	// Start server
+	// todonamdam: startServer đã triển khai đúng chưa ?
 	if err := s.startServer(); err != nil {
 		return fmt.Errorf("failed to start server: %w", err)
 	}

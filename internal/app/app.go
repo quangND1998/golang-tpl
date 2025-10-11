@@ -21,13 +21,10 @@ type Application struct {
 func (a *Application) Run(ctx context.Context) error {
 	a.log.Info("Starting application", "name", a.cfg.Server.Name)
 
-	// Initialize database manager
-	a.log.Info("Initializing database manager...")
-	if err := a.databaseManager.Initialize(ctx); err != nil {
-		a.log.Error("Failed to initialize database manager", "error", err)
-		return fmt.Errorf("database initialization failed: %w", err)
+	if err := a.databaseManager.VerifyConnections(ctx); err != nil {
+		a.log.Error("Failed to verify database connections", "error", err)
+		return fmt.Errorf("database verification failed: %w", err)
 	}
-	a.log.Info("Database manager initialized successfully")
 
 	// Start server - FX will handle graceful shutdown
 	return a.server.Start()

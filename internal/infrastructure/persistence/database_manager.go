@@ -28,9 +28,8 @@ func NewDatabaseManager(mysql *sqlx.DB, mongo *mongo.Database, logger *logger.Lo
 	}
 }
 
-// Initialize khởi tạo databases và verify connections
-func (dm *DatabaseManager) Initialize(ctx context.Context) error {
-	dm.logger.Info("Database manager initialized")
+func (dm *DatabaseManager) VerifyConnections(ctx context.Context) error {
+	dm.logger.Info("Verifying database connections...")
 
 	// Verify MySQL connection
 	if dm.mysql != nil {
@@ -47,6 +46,8 @@ func (dm *DatabaseManager) Initialize(ctx context.Context) error {
 		}
 		dm.logger.Info("MongoDB connection verified")
 	}
+
+	dm.logger.Info("All database connections verified successfully")
 
 	return nil
 }

@@ -23,7 +23,6 @@ type ProductCommandHandler struct {
 	logger                *logger.Logger
 }
 
-// NewProductCommandHandler creates a new product command handler
 func NewProductCommandHandler(productCommandUseCase usecase.ProductCommandUseCase, logger *logger.Logger) *ProductCommandHandler {
 	return &ProductCommandHandler{
 		productCommandUseCase: productCommandUseCase,
