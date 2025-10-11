@@ -6,11 +6,16 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/internal/infrastructure/config"
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/internal/infrastructure/server/connections"
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/internal/infrastructure/server/middleware"
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/pkg/logger"
+	authv1 "gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/pkg/pb/auth/v1"
+	productv1 "gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/pkg/pb/product/v1"
 )
 
 // PrivateGateway handles private HTTP requests (partner clients)
@@ -127,11 +132,41 @@ func (g *PrivateGateway) setupHTTPEngine() error {
 // registerGRPCGatewayRoutes registers gRPC gateway routes
 func (g *PrivateGateway) registerGRPCGatewayRoutes() error {
 	// Create gRPC gateway mux
-	// This will be implemented based on your proto files
-	g.logger.Info("gRPC Gateway services registered for private access")
+	mux := runtime.NewServeMux()
+
+	// Get gRPC connection
+	_, err := g.grpcManager.GetConnection()
+	if err != nil {
+		return fmt.Errorf("failed to get gRPC connection: %w", err)
+	}
+
+	// Setup gRPC connection options
+	ctx := context.Background()
+	endpoint := fmt.Sprintf("localhost:%d", g.config.Server.InternalPort)
+	opts := []grpc.DialOption{
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	}
+
+	// Register Product Command Service
+	if err := productv1.RegisterProductCommandServiceHandlerFromEndpoint(ctx, mux, endpoint, opts); err != nil {
+		return fmt.Errorf("failed to register ProductCommandService: %w", err)
+	}
+
+	// Register Product Query Service
+	if err := productv1.RegisterProductQueryServiceHandlerFromEndpoint(ctx, mux, endpoint, opts); err != nil {
+		return fmt.Errorf("failed to register ProductQueryService: %w", err)
+	}
+
+	// Register Auth Service
+	if err := authv1.RegisterAuthServiceHandlerFromEndpoint(ctx, mux, endpoint, opts); err != nil {
+		return fmt.Errorf("failed to register AuthService: %w", err)
+	}
+
+	g.logger.Info("gRPC Gateway services registered for private access",
+		"services", []string{"ProductCommandService", "ProductQueryService", "AuthService"})
 
 	// Add gRPC gateway routes to Gin
-	// g.httpEngine.Any("/api/*path", gin.WrapH(mux))
+	g.httpEngine.Any("/api/private/*path", gin.WrapH(mux))
 
 	g.logger.Info("Private HTTP Gateway routes registered", "port", g.port)
 	return nil

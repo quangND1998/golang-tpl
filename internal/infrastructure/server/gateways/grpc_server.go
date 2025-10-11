@@ -14,6 +14,8 @@ import (
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/internal/infrastructure/server/middleware"
 	grpchandlers "gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/internal/interfaces/grpc"
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/pkg/logger"
+	authv1 "gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/pkg/pb/auth/v1"
+	productv1 "gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/pkg/pb/product/v1"
 )
 
 // GRPCServer handles internal gRPC requests
@@ -109,8 +111,14 @@ func (s *GRPCServer) setupHealthServer() error {
 
 // registerServices registers all gRPC services
 func (s *GRPCServer) registerServices() error {
-	// Register services (this will be implemented based on your proto files)
-	// For now, we'll create placeholders
+	// Register Product Command Service
+	productv1.RegisterProductCommandServiceServer(s.grpcServer, s.productCommandHandler)
+
+	// Register Product Query Service
+	productv1.RegisterProductQueryServiceServer(s.grpcServer, s.productQueryHandler)
+
+	// Register Auth Service
+	authv1.RegisterAuthServiceServer(s.grpcServer, s.authHandler)
 
 	// Register reflection for debugging
 	reflection.Register(s.grpcServer)

@@ -7,11 +7,15 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/internal/infrastructure/config"
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/internal/infrastructure/server/connections"
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/internal/infrastructure/server/middleware"
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/pkg/logger"
+	authv1 "gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/pkg/pb/auth/v1"
+	productv1 "gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/pkg/pb/product/v1"
 )
 
 // PublicGateway handles public HTTP requests
@@ -133,9 +137,30 @@ func (g *PublicGateway) registerGRPCGatewayRoutes() error {
 		return fmt.Errorf("failed to get gRPC connection: %w", err)
 	}
 
-	// Register gRPC services (this will be implemented based on your proto files)
-	// For now, we'll create a placeholder
-	g.logger.Info("gRPC Gateway services registered for public access")
+	// Setup gRPC connection options
+	ctx := context.Background()
+	endpoint := fmt.Sprintf("localhost:%d", g.config.Server.InternalPort)
+	opts := []grpc.DialOption{
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	}
+
+	// Register Product Command Service
+	if err := productv1.RegisterProductCommandServiceHandlerFromEndpoint(ctx, mux, endpoint, opts); err != nil {
+		return fmt.Errorf("failed to register ProductCommandService: %w", err)
+	}
+
+	// Register Product Query Service
+	if err := productv1.RegisterProductQueryServiceHandlerFromEndpoint(ctx, mux, endpoint, opts); err != nil {
+		return fmt.Errorf("failed to register ProductQueryService: %w", err)
+	}
+
+	// Register Auth Service
+	if err := authv1.RegisterAuthServiceHandlerFromEndpoint(ctx, mux, endpoint, opts); err != nil {
+		return fmt.Errorf("failed to register AuthService: %w", err)
+	}
+
+	g.logger.Info("gRPC Gateway services registered for public access",
+		"services", []string{"ProductCommandService", "ProductQueryService", "AuthService"})
 
 	// Add gRPC gateway routes to Gin
 	g.httpEngine.Any("/api/*path", gin.WrapH(mux))
