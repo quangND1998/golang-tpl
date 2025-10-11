@@ -16,6 +16,7 @@ import (
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/internal/infrastructure/persistence/mongodb"
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/internal/infrastructure/persistence/mysql"
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/internal/infrastructure/server"
+	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/internal/infrastructure/server/middleware"
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/internal/interfaces/grpc"
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/pkg/logger"
 )
@@ -35,6 +36,10 @@ var FXProviders = fx.Options(
 
 	// Interface layer
 	InterfaceModule,
+
+	// Smart Interceptors
+	fx.Provide(NewSmartInterceptors),
+	fx.Provide(NewMetadataInjectionInterceptor),
 
 	// Server layer
 	ServerModule,
@@ -168,8 +173,23 @@ func NewServer(
 	productCommandHandler *grpc.ProductCommandHandler,
 	productQueryHandler *grpc.ProductQueryHandler,
 	authHandler *grpc.AuthHandler,
+	smartInterceptors *middleware.SmartInterceptors,
+	metadataInjector *middleware.MetadataInjectionInterceptor,
 ) *server.Server {
-	return server.NewServer(cfg, log, productCommandHandler, productQueryHandler, authHandler)
+	return server.NewServer(cfg, log, productCommandHandler, productQueryHandler, authHandler, smartInterceptors, metadataInjector)
+}
+
+func NewSmartInterceptors(
+	log *logger.Logger,
+	authService *appservice.AuthService,
+) *middleware.SmartInterceptors {
+	return middleware.NewSmartInterceptors(log, authService)
+}
+
+func NewMetadataInjectionInterceptor(
+	log *logger.Logger,
+) *middleware.MetadataInjectionInterceptor {
+	return middleware.NewMetadataInjectionInterceptor(log)
 }
 
 func NewApplication(

@@ -28,6 +28,8 @@ type GRPCServer struct {
 	productCommandHandler *grpchandlers.ProductCommandHandler
 	productQueryHandler   *grpchandlers.ProductQueryHandler
 	authHandler           *grpchandlers.AuthHandler
+	smartInterceptors     *middleware.SmartInterceptors
+	metadataInjector      *middleware.MetadataInjectionInterceptor
 }
 
 func NewGRPCServer(
@@ -36,6 +38,8 @@ func NewGRPCServer(
 	productCommandHandler *grpchandlers.ProductCommandHandler,
 	productQueryHandler *grpchandlers.ProductQueryHandler,
 	authHandler *grpchandlers.AuthHandler,
+	smartInterceptors *middleware.SmartInterceptors,
+	metadataInjector *middleware.MetadataInjectionInterceptor,
 ) *GRPCServer {
 	return &GRPCServer{
 		port:                  cfg.Server.InternalPort,
@@ -44,16 +48,24 @@ func NewGRPCServer(
 		productCommandHandler: productCommandHandler,
 		productQueryHandler:   productQueryHandler,
 		authHandler:           authHandler,
+		smartInterceptors:     smartInterceptors,
+		metadataInjector:      metadataInjector,
 	}
 }
 
 func (s *GRPCServer) Start() error {
 	s.logger.Info("Starting internal gRPC server", "port", s.port)
 
-	// todonamdam: chưa có smart routing
+	// Create gRPC server with Smart Interceptors
 	s.grpcServer = grpc.NewServer(
-		grpc.UnaryInterceptor(middleware.GRPCUnaryInterceptor(s.logger)),
-		grpc.StreamInterceptor(middleware.GRPCStreamInterceptor(s.logger)),
+		grpc.ChainUnaryInterceptor(
+			s.metadataInjector.UnaryInterceptor(),
+			s.smartInterceptors.UnaryInterceptor(),
+		),
+		grpc.ChainStreamInterceptor(
+			s.metadataInjector.StreamInterceptor(),
+			s.smartInterceptors.StreamInterceptor(),
+		),
 	)
 
 	// Setup health server

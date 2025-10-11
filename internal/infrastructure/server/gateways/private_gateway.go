@@ -4,11 +4,15 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/metadata"
+	grpcstatus "google.golang.org/grpc/status"
 
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/internal/infrastructure/config"
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/internal/infrastructure/server/connections"
@@ -131,8 +135,11 @@ func (g *PrivateGateway) setupHTTPEngine() error {
 
 // registerGRPCGatewayRoutes registers gRPC gateway routes
 func (g *PrivateGateway) registerGRPCGatewayRoutes() error {
-	// Create gRPC gateway mux
-	mux := runtime.NewServeMux()
+	// Create gRPC gateway mux with metadata injection
+	mux := runtime.NewServeMux(
+		runtime.WithMetadata(g.injectPrivateMetadata),
+		runtime.WithErrorHandler(g.handleGatewayError),
+	)
 
 	// Get gRPC connection
 	_, err := g.grpcManager.GetConnection()
@@ -170,6 +177,61 @@ func (g *PrivateGateway) registerGRPCGatewayRoutes() error {
 
 	g.logger.Info("Private HTTP Gateway routes registered", "port", g.port)
 	return nil
+}
+
+// injectPrivateMetadata injects metadata for private HTTP gateway
+func (g *PrivateGateway) injectPrivateMetadata(ctx context.Context, req *http.Request) metadata.MD {
+	// Create metadata map
+	md := make(map[string]string)
+	
+	// Set x-source to identify this as private HTTP request
+	md["x-source"] = "private-http"
+	
+	// Extract API key from X-API-Key header
+	apiKey := req.Header.Get("X-API-Key")
+	if apiKey != "" {
+		md["x-apikey"] = apiKey
+		g.logger.Debug("Injected API key for private request", "path", req.URL.Path)
+	}
+	
+	// Extract API key from Authorization header as fallback
+	authHeader := req.Header.Get("Authorization")
+	if authHeader != "" && strings.HasPrefix(authHeader, "ApiKey ") {
+		apiKey := strings.TrimPrefix(authHeader, "ApiKey ")
+		md["x-apikey"] = apiKey
+		g.logger.Debug("Injected API key from Authorization header", "path", req.URL.Path)
+	}
+	
+	g.logger.Debug("Injected metadata for private request", 
+		"path", req.URL.Path, 
+		"x-source", md["x-source"],
+		"has-apikey", md["x-apikey"] != "",
+	)
+	
+	return metadata.New(md)
+}
+
+// handleGatewayError handles gRPC gateway errors
+func (g *PrivateGateway) handleGatewayError(ctx context.Context, mux *runtime.ServeMux, marshaler runtime.Marshaler, w http.ResponseWriter, r *http.Request, err error) {
+	g.logger.Error("gRPC Gateway error", "error", err, "path", r.URL.Path)
+	
+	// Set appropriate HTTP status code
+	status := http.StatusInternalServerError
+	if st, ok := grpcstatus.FromError(err); ok {
+		switch st.Code() {
+		case codes.Unauthenticated:
+			status = http.StatusUnauthorized
+		case codes.PermissionDenied:
+			status = http.StatusForbidden
+		case codes.NotFound:
+			status = http.StatusNotFound
+		case codes.InvalidArgument:
+			status = http.StatusBadRequest
+		}
+	}
+	
+	w.WriteHeader(status)
+	w.Write([]byte(fmt.Sprintf(`{"error":"%s"}`, err.Error())))
 }
 
 // startHTTPServer starts the HTTP server

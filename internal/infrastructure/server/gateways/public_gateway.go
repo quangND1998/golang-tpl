@@ -4,11 +4,15 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/metadata"
+	grpcstatus "google.golang.org/grpc/status"
 
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/internal/infrastructure/config"
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/internal/infrastructure/server/connections"
@@ -128,8 +132,11 @@ func (g *PublicGateway) setupHTTPEngine() error {
 
 // registerGRPCGatewayRoutes registers gRPC gateway routes
 func (g *PublicGateway) registerGRPCGatewayRoutes() error {
-	// Create gRPC gateway mux
-	mux := runtime.NewServeMux()
+	// Create gRPC gateway mux with metadata injection
+	mux := runtime.NewServeMux(
+		runtime.WithMetadata(g.injectPublicMetadata),
+		runtime.WithErrorHandler(g.handleGatewayError),
+	)
 
 	// Get gRPC connection
 	_, err := g.grpcManager.GetConnection()
@@ -167,6 +174,63 @@ func (g *PublicGateway) registerGRPCGatewayRoutes() error {
 
 	g.logger.Info("Public HTTP Gateway routes registered", "port", g.port)
 	return nil
+}
+
+// injectPublicMetadata injects metadata for public HTTP gateway
+func (g *PublicGateway) injectPublicMetadata(ctx context.Context, req *http.Request) metadata.MD {
+	// Create metadata map
+	md := make(map[string]string)
+	
+	// Set x-source to identify this as public HTTP request
+	md["x-source"] = "public-http"
+	
+	// Extract JWT token from Authorization header
+	authHeader := req.Header.Get("Authorization")
+	if authHeader != "" {
+		// Handle "Bearer <token>" format
+		if strings.HasPrefix(authHeader, "Bearer ") {
+			jwtToken := strings.TrimPrefix(authHeader, "Bearer ")
+			md["x-jwt"] = jwtToken
+			g.logger.Debug("Injected JWT token for public request", "path", req.URL.Path)
+		}
+	}
+	
+	// Extract JWT from custom header as fallback
+	if jwtToken := req.Header.Get("X-JWT"); jwtToken != "" {
+		md["x-jwt"] = jwtToken
+		g.logger.Debug("Injected JWT token from X-JWT header", "path", req.URL.Path)
+	}
+	
+	g.logger.Debug("Injected metadata for public request", 
+		"path", req.URL.Path, 
+		"x-source", md["x-source"],
+		"has-jwt", md["x-jwt"] != "",
+	)
+	
+	return metadata.New(md)
+}
+
+// handleGatewayError handles gRPC gateway errors
+func (g *PublicGateway) handleGatewayError(ctx context.Context, mux *runtime.ServeMux, marshaler runtime.Marshaler, w http.ResponseWriter, r *http.Request, err error) {
+	g.logger.Error("gRPC Gateway error", "error", err, "path", r.URL.Path)
+	
+	// Set appropriate HTTP status code
+	status := http.StatusInternalServerError
+	if st, ok := grpcstatus.FromError(err); ok {
+		switch st.Code() {
+		case codes.Unauthenticated:
+			status = http.StatusUnauthorized
+		case codes.PermissionDenied:
+			status = http.StatusForbidden
+		case codes.NotFound:
+			status = http.StatusNotFound
+		case codes.InvalidArgument:
+			status = http.StatusBadRequest
+		}
+	}
+	
+	w.WriteHeader(status)
+	w.Write([]byte(fmt.Sprintf(`{"error":"%s"}`, err.Error())))
 }
 
 // startHTTPServer starts the HTTP server

@@ -7,6 +7,7 @@ import (
 
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/internal/infrastructure/config"
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/internal/infrastructure/server/gateways"
+	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/internal/infrastructure/server/middleware"
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/internal/interfaces/grpc"
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/pkg/logger"
 )
@@ -21,6 +22,8 @@ type Server struct {
 	productCommandHandler *grpc.ProductCommandHandler
 	productQueryHandler   *grpc.ProductQueryHandler
 	authHandler           *grpc.AuthHandler
+	smartInterceptors     *middleware.SmartInterceptors
+	metadataInjector      *middleware.MetadataInjectionInterceptor
 }
 
 func NewServer(
@@ -29,6 +32,8 @@ func NewServer(
 	productCommandHandler *grpc.ProductCommandHandler,
 	productQueryHandler *grpc.ProductQueryHandler,
 	authHandler *grpc.AuthHandler,
+	smartInterceptors *middleware.SmartInterceptors,
+	metadataInjector *middleware.MetadataInjectionInterceptor,
 ) *Server {
 	return &Server{
 		config:                cfg,
@@ -36,6 +41,8 @@ func NewServer(
 		productCommandHandler: productCommandHandler,
 		productQueryHandler:   productQueryHandler,
 		authHandler:           authHandler,
+		smartInterceptors:     smartInterceptors,
+		metadataInjector:      metadataInjector,
 	}
 }
 
@@ -49,7 +56,7 @@ func (s *Server) Start() error {
 
 	// Initialize internal gRPC server
 	if s.config.Server.GRPCEnabled {
-		s.internalGRPCServer = gateways.NewGRPCServer(s.config, s.logger, s.productCommandHandler, s.productQueryHandler, s.authHandler)
+		s.internalGRPCServer = gateways.NewGRPCServer(s.config, s.logger, s.productCommandHandler, s.productQueryHandler, s.authHandler, s.smartInterceptors, s.metadataInjector)
 		if err := s.internalGRPCServer.Start(); err != nil {
 			return fmt.Errorf("failed to start internal gRPC server: %w", err)
 		}
