@@ -1,93 +1,494 @@
-# go125-tpl
+# 🚀 Go125-TPL - Clean Architecture Template
 
+Template dự án Go sử dụng **Clean Architecture**, **Domain-Driven Design (DDD)**, **CQRS Patterns**, và **Event-Driven Architecture** với **Three-Port Smart Interceptors Architecture**.
 
-
-## Getting started
-
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+## 🎯 Kiến trúc
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl.git
-git branch -M main
-git push -uf origin main
+Port 8080 (Public HTTP Gateway):  Web/App clients + JWT Authentication
+Port 8081 (Private HTTP Gateway): Partner clients + API-Key Authentication  
+Port 9090 (Internal gRPC Server):  Direct gRPC + Smart Interceptors
 ```
 
-## Integrate with your tools
+**Tính năng chính:**
+- ✅ **Three-Port Architecture** - Tách biệt rõ ràng theo client type
+- ✅ **Smart Interceptors** - Tự động routing dựa trên metadata["x-source"]
+- ✅ **Dual Authentication** - JWT cho public, API-Key cho private
+- ✅ **Clean Architecture** - Separation of concerns
+- ✅ **Domain-Driven Design** - Business logic trong domain layer
 
-- [ ] [Set up project integrations](https://gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/-/settings/integrations)
+---
 
-## Collaborate with your team
+## 🚀 Quick Start
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+### Prerequisites
 
-## Test and Deploy
+- **Go 1.25.1+** - [Download](https://go.dev/dl/)
+- **Docker & Docker Compose** - [Install](https://docs.docker.com/get-docker/)
+- **Buf CLI** - [Install](https://docs.buf.build/installation)
+- **Make** - Build automation
+- **grpcurl** (optional) - [Install](https://github.com/fullstorydev/grpcurl) - For gRPC testing
 
-Use the built-in continuous integration in GitLab.
+### Installation
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+```bash
+# 1. Clone repository
+git clone git@gitlab.saobang.vn:nextpay1/nextlend/go/go125-tpl.git
+cd go125-tpl
 
-***
+# 2. Install dependencies
+make deps
 
-# Editing this README
+# 3. Generate code
+make proto      # Generate Protobuf code
+make build      # Build the application
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+# 4. Start infrastructure (MySQL, MongoDB)
+make docker-up
 
-## Suggestions for a good README
+# 5. Run migrations
+make migrate-up
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+# 6. Start server
+make run
+```
 
-## Name
-Choose a self-explaining name for your project.
+### Server Endpoints
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+**Public Port (8080)** - Web/App clients:
+- HTTP APIs: `http://localhost:8080/api/*`
+- gRPC: `localhost:8080`
+- Health Check: `http://localhost:8080/health`
+- Token Generation: `http://localhost:8080/auth/token`
+- **Auth**: JWT via `Authorization: Bearer <token>` header
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+**Private Port (8081)** - Partner clients:
+- HTTP APIs: `http://localhost:8081/api/private/*`
+- Internal APIs: `http://localhost:8081/api/internal/*`
+- gRPC: `localhost:8081`
+- Health Check: `http://localhost:8081/health`
+- **Auth**: API-Key via `X-API-Key` header
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+**Internal Port (9090)** - Direct gRPC:
+- gRPC: `localhost:9090`
+- Health Check: `http://localhost:9091/health` (port 9091)
+- **Auth**: Smart interceptors based on metadata["x-source"]
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+**Health Check** - Built-in gRPC Health:
+- Health Check: Built-in gRPC health check (port 9090)
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+---
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+## 📖 Quick Examples
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+### Test HTTP APIs
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+```bash
+# 1. Generate JWT Token (Public)
+curl -X POST http://localhost:8080/auth/token \
+  -H "Content-Type: application/json" \
+  -d '{"user_id":"user123"}'
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+# 2. Test Public API với JWT
+TOKEN="your-token-here"
+curl -H "Authorization: Bearer $TOKEN" \
+  http://localhost:8080/api/v1/products
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+# 3. Test Private API với API-Key
+curl -H "X-API-Key: test-api-key-123" \
+  http://localhost:8081/api/private/v1/products
+```
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+### Test gRPC APIs
 
-## License
-For open source projects, say how it is licensed.
+```bash
+# Public gRPC (port 8080)
+grpcurl -plaintext localhost:8080 list
+grpcurl -plaintext localhost:8080 product.v1.ProductService/ListProducts
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+# Private gRPC (port 8081)
+grpcurl -plaintext localhost:8081 list
+grpcurl -plaintext localhost:8081 product.v1.ProductService/ListProducts
+
+# Internal gRPC (port 9090) - Direct access
+grpcurl -plaintext localhost:9090 list
+grpcurl -plaintext localhost:9090 product.v1.ProductService/ListProducts
+```
+
+### Using client.http (VS Code)
+
+```bash
+# 1. Open client.http in VS Code
+# 2. Install REST Client extension
+# 3. Click "Send Request" on any request
+# 4. See results immediately!
+```
+
+---
+
+## 🔧 Configuration
+
+### Environment Variables
+
+```bash
+# Server Ports
+PRIVATE_PORT=8080           # Private HTTP+gRPC port
+PUBLIC_PORT=8081            # Public HTTP+gRPC port
+
+# Authentication
+API_KEYS=key1,key2,key3     # Comma-separated API keys
+JWT_SECRET_KEY=your-secret  # JWT signing secret
+JWT_EXPIRATION_TIME=24h     # Token expiration
+
+# Server Settings
+HTTP_ENABLED=true
+GRPC_ENABLED=true
+```
+
+### Run with Custom Config
+
+```bash
+# With environment variables
+API_KEYS="test-key-123" JWT_SECRET_KEY="my-secret" make run
+
+# With config file
+make run CONFIG_PATH=./config/production.yaml
+```
+
+---
+
+## 🧪 Testing
+
+### Automated Tests
+
+```bash
+# Run all tests
+make test
+
+# Run with coverage
+make test-coverage
+
+# Run test script (HTTP + Auth)
+./scripts/test_api_routing.sh
+```
+
+### Manual Testing
+
+Xem `client.http` để test với VS Code REST Client hoặc copy curl/grpcurl commands.
+
+---
+
+## 📚 Documentation
+
+- **[CLIENT_HTTP_GUIDE.md](CLIENT_HTTP_GUIDE.md)** - Hướng dẫn sử dụng client.http
+- **[ARCHITECTURE_ANALYSIS.md](docs/ARCHITECTURE_ANALYSIS.md)** - Chi tiết kiến trúc
+- **[client.http](client.http)** - API test collection
+
+---
+
+## 🏗️ Project Structure
+
+```
+go125-tpl/
+├── cmd/
+│   └── server/              # Application entry point
+├── internal/
+│   ├── app/                 # Application initialization (Uber FX)
+│   ├── application/         # Application layer (Use cases, DTOs)
+│   ├── domain/              # Domain layer (Business logic, Entities)
+│   ├── infrastructure/      # Infrastructure (DB, gRPC, HTTP, Config)
+│   │   ├── server/          # Cmux, HTTP/gRPC servers, Auth middlewares
+│   │   ├── config/          # Configuration
+│   │   └── persistence/     # Database implementations
+│   └── interfaces/          # Interface adapters (gRPC handlers)
+├── pkg/
+│   ├── logger/              # Structured logging
+│   └── pb/                  # Generated protobuf code
+├── proto/                   # Protobuf definitions
+├── config/                  # Configuration files
+├── scripts/                 # Utility scripts
+├── client.http              # API testing (REST Client)
+└── Makefile                 # Build automation
+```
+
+---
+
+## 🔐 Security
+
+### API-Key Authentication (Private Port)
+
+```bash
+# Configure API keys
+export API_KEYS="partner-key-1,partner-key-2,internal-key-3"
+
+# Use in request
+curl -H "X-API-Key: partner-key-1" \
+  http://localhost:8080/api/private/v1/products
+```
+
+### JWT Authentication (Public Port)
+
+```bash
+# 1. Generate token
+curl -X POST http://localhost:8081/auth/token \
+  -H "Content-Type: application/json" \
+  -d '{"user_id":"user123"}'
+
+# 2. Use token
+curl -H "Authorization: Bearer <token>" \
+  http://localhost:8081/api/v1/products
+```
+
+---
+
+## 📦 Available Make Commands
+
+### Development
+```bash
+make help              # Show all available commands
+make deps              # Install dependencies
+make dev-setup         # Complete development setup
+make run               # Run application
+make run-dev           # Run with dev config (API-Key + JWT preset)
+make run-prod          # Run with production config
+```
+
+### Code Generation
+```bash
+make proto             # Generate protobuf code
+make build             # Build application
+make build             # Build application
+```
+
+### Testing
+```bash
+make test              # Run tests
+make test-coverage     # Run tests with coverage
+make test-api          # Test API endpoints (requires running server)
+make test-integration  # Run integration tests with infrastructure
+```
+
+### Database
+```bash
+make migrate-up        # Run migrations
+make migrate-down      # Rollback migrations
+make migrate-reset     # Reset all migrations
+make migrate-force     # Force migration version (usage: make migrate-force version=1)
+make migrate-status    # Show current migration version
+make migrate-create    # Create new migration file
+```
+
+### Docker
+```bash
+make docker-up         # Start infrastructure
+make docker-down       # Stop infrastructure
+make docker-restart    # Restart infrastructure
+make docker-status     # Show container status
+```
+
+### Utilities
+```bash
+make server-info       # Show server endpoints
+make curl-examples     # Show curl examples
+make grpc-examples     # Show grpcurl examples
+make quick-start       # Quick start guide
+make test-ports        # Check port availability
+make kill-ports        # Kill processes on ports 8080/8081
+make install-tools     # Install dev tools (grpcurl, etc.)
+make clean             # Clean build artifacts
+```
+
+---
+
+## 🚢 Deployment
+
+### Docker
+
+```bash
+# Build image
+docker build -t go125-tpl:latest .
+
+# Run container
+docker run -p 8080:8080 -p 8081:8081 -p 9090:9090 -p 9091:9091 \
+  -e API_KEYS="key1,key2" \
+  -e JWT_SECRET_KEY="secret" \
+  go125-tpl:latest
+```
+
+### Production Considerations
+
+- Set strong API keys và JWT secrets
+- Use HTTPS/TLS in production
+- Configure authentication và authorization
+- Setup logging và health checks
+- Use secrets manager (AWS Secrets Manager, Vault, etc.)
+- Restrict direct gRPC access via firewall
+
+---
+
+## 🔧 Troubleshooting
+
+### Port Already in Use
+
+```bash
+# Check what's using the ports
+make test-ports
+
+# Kill processes on ports 8080, 8081 and 9090
+make kill-ports
+
+# Then restart server
+make run-dev
+```
+
+### Migration Errors
+
+```bash
+# Error: "no migration found for version X"
+# Fix: Force migration to correct version
+make migrate-force version=1
+make migrate-up
+
+# Or reset all migrations
+make migrate-reset
+
+# Check current migration status
+make migrate-status
+```
+
+### Docker Services Not Running
+
+```bash
+# Check docker status
+make docker-status
+
+# Restart services
+make docker-restart
+
+# Or restart from scratch
+make docker-down
+make docker-up
+```
+
+### Database Connection Failed
+
+```bash
+# Ensure docker services are running
+make docker-status
+
+# Wait a few seconds for services to be ready
+sleep 5
+
+# Check MySQL is accessible
+docker exec -it go125-mysql mysql -uroot -psecret -e "SHOW DATABASES;"
+```
+
+### Cannot Generate Protobuf
+
+```bash
+# Ensure buf is installed
+make check-buf
+
+# Reinstall dependencies
+make deps
+
+# Try generating again
+make proto
+```
+
+### Build Issues
+
+```bash
+# Clean and rebuild
+go mod tidy
+go build ./cmd/server
+
+# Or use make
+make build
+```
+
+### gRPC Gateway Not Working
+
+```bash
+# Check if all ports are serving correctly
+curl http://localhost:8080/health  # Public HTTP Gateway
+curl http://localhost:8081/health  # Private HTTP Gateway
+curl http://localhost:9091/health  # Internal gRPC Health Server
+
+# Verify three-port architecture is working correctly
+grpcurl -plaintext localhost:8080 list  # Public gRPC
+grpcurl -plaintext localhost:8081 list  # Private gRPC
+grpcurl -plaintext localhost:9090 list  # Internal gRPC
+```
+
+### Authentication Errors
+
+**API-Key Authentication (Private Port):**
+```bash
+# Ensure API-Key header is correct
+curl -H "X-API-Key: test-api-key-123" http://localhost:8081/api/private/v1/products
+
+# Check configured API keys
+grep API_KEYS config/config.yaml
+```
+
+**JWT Authentication (Public Port):**
+```bash
+# Generate new token
+TOKEN=$(curl -s -X POST http://localhost:8080/auth/token \
+  -H 'Content-Type: application/json' \
+  -d '{"user_id":"user123"}' | grep -o '"token":"[^"]*"' | cut -d'"' -f4)
+
+# Use the token
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/products
+```
+
+### Module/Import Errors
+
+```bash
+# Clean and tidy modules
+make tidy
+
+# If still having issues, clean go cache
+go clean -modcache
+go mod download
+make deps
+```
+
+### General Debug Steps
+
+1. **Check logs**: Server logs will show detailed error messages
+2. **Verify config**: Check `config/config.yaml` for correct settings
+3. **Environment variables**: Ensure required env vars are set
+4. **Port conflicts**: Use `make test-ports` to check availability
+5. **Docker status**: Use `make docker-status` to verify infrastructure
+6. **Migration state**: Use `make migrate-status` to check database
+
+---
+
+## 🤝 Contributing
+
+1. Fork repository
+2. Create feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit changes (`git commit -m 'Add amazing feature'`)
+4. Push to branch (`git push origin feature/amazing-feature`)
+5. Open Pull Request
+
+---
+
+## 📝 License
+
+This project is licensed under the MIT License.
+
+---
+
+## 🙏 Acknowledgments
+
+- Clean Architecture by Robert C. Martin
+- Domain-Driven Design by Eric Evans
+- gRPC-Gateway
+- Cmux for protocol multiplexing
+
+---
+
+**Happy Coding! 🚀**

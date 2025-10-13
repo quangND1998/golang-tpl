@@ -1,0 +1,360 @@
+### Go125-TPL API Testing - Three-Port Smart Interceptors Architecture
+### Use with REST Client extension in VS Code
+###
+### Architecture:
+### Port 8080 (Public HTTP Gateway):  Web/App clients + JWT authentication
+### Port 8081 (Private HTTP Gateway): Partner clients + API-Key authentication
+### Port 9090 (Internal gRPC Server):  Direct gRPC + Smart interceptors
+
+### ===== Configuration =====
+
+# Public Server (Web/App clients)
+@publicUrl = http://localhost:8080
+@publicApiUrl = {{publicUrl}}/api/v1
+
+# Private Server (Partner clients)
+@privateUrl = http://localhost:8081
+@privateApiUrl = {{privateUrl}}/api/private/v1
+
+# Internal gRPC Server (Direct gRPC)
+@internalGrpcUrl = localhost:9090
+
+# Authentication
+@apiKey = test-api-key-123
+@jwtToken = Bearer eyJhbGci...  # Get from /auth/token
+
+### ===== Health Checks =====
+
+### Public Health Check (no auth required)
+GET {{publicUrl}}/health
+
+### Private Health Check (no auth required)
+GET {{privateUrl}}/health
+
+### Internal gRPC Health Check (no auth required)
+GET http://localhost:9091/health
+
+### Built-in gRPC Health Check (no auth required)
+# Health check is built into the gRPC server (port 9090)
+
+### ===== AUTHENTICATION APIs (Both Ports - No Auth Required) =====
+
+### 1. Login - Get Access & Refresh Tokens (Public)
+# @name publicLogin
+POST {{publicUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "admin123"
+}
+
+### 2. Login - Get Access & Refresh Tokens (Private)
+# @name privateLogin
+POST {{privateUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "user",
+  "password": "user123"
+}
+
+### 3. Refresh Token (Public)
+POST {{publicUrl}}/api/v1/auth/refresh
+Content-Type: application/json
+
+{
+  "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+}
+
+### 4. Validate Token (Public - Requires JWT)
+GET {{publicUrl}}/api/v1/auth/validate
+Authorization: {{jwtToken}}
+
+### 5. Logout (Public - Requires JWT)
+POST {{publicUrl}}/api/v1/auth/logout
+Content-Type: application/json
+Authorization: {{jwtToken}}
+
+{
+  "token": ""
+}
+
+### 6. Generate API Key (Admin only - Requires JWT)
+POST {{publicUrl}}/api/v1/auth/api-key
+Content-Type: application/json
+Authorization: {{jwtToken}}
+
+{
+  "name": "Integration API Key",
+  "description": "For partner integration",
+  "permissions": ["product:read", "product:write"],
+  "expires_at": "2025-12-31T23:59:59Z"
+}
+
+### ===== LEGACY TOKEN ENDPOINT (Backward Compatible) =====
+
+### 7. Generate JWT Token - Legacy (Public - No Auth)
+POST {{publicUrl}}/auth/token
+Content-Type: application/json
+
+{
+  "user_id": "user123"
+}
+
+### ===== PUBLIC APIs (Port 8081 - JWT Auth) =====
+
+### 8. Create Product (Public - JWT Required)
+POST {{publicApiUrl}}/products
+Content-Type: application/json
+Authorization: {{jwtToken}}
+
+{
+  "name": "Premium Coffee Beans",
+  "description": "100% Arabica coffee beans from Colombia",
+  "price": 29.99,
+  "currency": "USD",
+  "category": "coffee",
+  "stock": 100
+}
+
+### 9. List Products (Public - JWT Required)
+POST {{publicApiUrl}}/products
+Content-Type: application/json
+Authorization: {{jwtToken}}
+
+{
+  "name": "Premium Coffee Beans",
+  "description": "100% Arabica coffee beans from Colombia",
+  "price": 29.99,
+  "currency": "USD",
+  "category": "coffee",
+  "stock": 100
+}
+
+### 3. List Products (Public - JWT Required)
+GET {{publicApiUrl}}/products
+Authorization: {{jwtToken}}
+
+### 4. Get Product by ID (Public - JWT Required)
+@productId = your-product-id-here
+GET {{publicApiUrl}}/products/{{productId}}
+Authorization: {{jwtToken}}
+
+### 5. Update Product (Public - JWT Required)
+PUT {{publicApiUrl}}/products/{{productId}}
+Content-Type: application/json
+Authorization: {{jwtToken}}
+
+{
+  "id": "{{productId}}",
+  "name": "Updated Premium Coffee Beans",
+  "description": "Updated - Now with free shipping!",
+  "price": 34.99,
+  "currency": "USD",
+  "category": "coffee",
+  "stock": 150,
+  "status": "active"
+}
+
+### 6. Delete Product (Public - JWT Required)
+DELETE {{publicApiUrl}}/products/{{productId}}
+Authorization: {{jwtToken}}
+
+### ===== PRIVATE APIs (Port 8080 - API-Key Auth) =====
+
+### 7. Create Product (Private - API-Key Required)
+POST {{privateApiUrl}}/products
+Content-Type: application/json
+X-API-Key: {{apiKey}}
+
+{
+  "name": "Enterprise Coffee Machine",
+  "description": "Professional grade machine for offices",
+  "price": 1499.99,
+  "currency": "USD",
+  "category": "equipment",
+  "stock": 50
+}
+
+### 8. List Products (Private - API-Key Required)
+GET {{privateApiUrl}}/products
+X-API-Key: {{apiKey}}
+
+### 9. Get Product by ID (Private - API-Key Required)
+GET {{privateApiUrl}}/products/{{productId}}
+X-API-Key: {{apiKey}}
+
+### 10. Update Product (Private - API-Key Required)
+PUT {{privateApiUrl}}/products/{{productId}}
+Content-Type: application/json
+X-API-Key: {{apiKey}}
+
+{
+  "id": "{{productId}}",
+  "name": "Updated Enterprise Machine",
+  "description": "Updated description",
+  "price": 1599.99,
+  "currency": "USD",
+  "category": "equipment",
+  "stock": 45,
+  "status": "active"
+}
+
+### 11. Delete Product (Private - API-Key Required)
+DELETE {{privateApiUrl}}/products/{{productId}}
+X-API-Key: {{apiKey}}
+
+### ===== INTERNAL APIs (Port 8080 - API-Key Auth) =====
+
+### 12. Internal Create Product
+POST {{privateUrl}}/api/internal/v1/products
+Content-Type: application/json
+X-API-Key: {{apiKey}}
+
+{
+  "name": "Internal Product",
+  "description": "For internal use only",
+  "price": 99.99,
+  "currency": "USD",
+  "category": "internal",
+  "stock": 10
+}
+
+### ===== Advanced Queries =====
+
+### 13. List Products with Filters (Public)
+GET {{publicApiUrl}}/products?category=coffee&limit=10&offset=0
+Authorization: {{jwtToken}}
+
+### 14. Search Products (Public)
+GET {{publicApiUrl}}/products?search=coffee
+Authorization: {{jwtToken}}
+
+### 15. List by Price Range (Public)
+GET {{publicApiUrl}}/products?min_price=10&max_price=50
+Authorization: {{jwtToken}}
+
+### 16. List with Pagination (Private)
+GET {{privateApiUrl}}/products?limit=20&offset=0
+X-API-Key: {{apiKey}}
+
+### ===== gRPC APIs (Direct gRPC access via Port 9090) =====
+### Note: Copy these commands to your terminal
+
+### gRPC on Private Port (8080) - No auth needed for direct gRPC
+### List services
+# grpcurl -plaintext localhost:8080 list
+
+### Describe service
+# grpcurl -plaintext localhost:8080 describe product.v1.ProductService
+
+### List Products via gRPC (Private)
+# grpcurl -plaintext localhost:8080 product.v1.ProductService/ListProducts
+
+### Create Product via gRPC (Private)
+# grpcurl -plaintext -d '{"name":"gRPC Coffee","price":25.99,"currency":"USD","category":"coffee","stock":100}' \
+#   localhost:8080 product.v1.ProductService/CreateProduct
+
+### Get Product via gRPC (Private)
+# grpcurl -plaintext -d '{"id":"product-id-here"}' \
+#   localhost:8080 product.v1.ProductService/GetProduct
+
+### Health Check via gRPC (Private)
+# grpcurl -plaintext localhost:8080 health.v1.HealthService/Check
+
+### -----
+
+### gRPC on Public Port (8081) - No auth needed for direct gRPC
+### List services
+# grpcurl -plaintext localhost:8081 list
+
+### List Products via gRPC (Public)
+# grpcurl -plaintext localhost:8081 product.v1.ProductService/ListProducts
+
+### Create Product via gRPC (Public)
+# grpcurl -plaintext -d '{"name":"Public Product","price":19.99,"currency":"USD","category":"coffee","stock":50}' \
+#   localhost:8081 product.v1.ProductService/CreateProduct
+
+### Health Check via gRPC (Public)
+# grpcurl -plaintext localhost:8081 health.v1.HealthService/Check
+
+### ===== CURL Examples =====
+
+### Public: Generate JWT Token
+# curl -X POST http://localhost:8081/auth/token \
+#   -H "Content-Type: application/json" \
+#   -d '{"user_id":"user123"}'
+
+### Public: List Products with JWT
+# TOKEN="your-jwt-token-here"
+# curl -H "Authorization: Bearer $TOKEN" \
+#   http://localhost:8081/api/v1/products
+
+### Private: List Products with API-Key
+# curl -H "X-API-Key: test-api-key-123" \
+#   http://localhost:8080/api/private/v1/products
+
+### Private: Create Product with API-Key
+# curl -X POST http://localhost:8080/api/private/v1/products \
+#   -H "Content-Type: application/json" \
+#   -H "X-API-Key: test-api-key-123" \
+#   -d '{"name":"Curl Product","price":15.99,"currency":"USD","category":"test","stock":100}'
+
+### ===== Testing Authentication =====
+
+### Test 1: Public API without JWT (should fail with 401)
+GET {{publicApiUrl}}/products
+
+### Test 2: Public API with invalid JWT (should fail with 401)
+GET {{publicApiUrl}}/products
+Authorization: Bearer invalid-token-here
+
+### Test 3: Private API without API-Key (should fail with 401)
+GET {{privateApiUrl}}/products
+
+### Test 4: Private API with invalid API-Key (should fail with 403)
+GET {{privateApiUrl}}/products
+X-API-Key: invalid-key
+
+### ===== Performance Test =====
+
+### Create Multiple Products (Public - run multiple times)
+POST {{publicApiUrl}}/products
+Content-Type: application/json
+Authorization: {{jwtToken}}
+
+{
+  "name": "Test Product {{$randomInt}}",
+  "description": "Performance test product",
+  "price": {{$randomInt 10 100}},
+  "currency": "USD",
+  "category": "test",
+  "stock": {{$randomInt 1 1000}}
+}
+
+### ===== Complete Test Script =====
+###
+### Run this in terminal for automated testing:
+### ./scripts/test_api_routing.sh
+###
+### Or test manually:
+###
+### 1. Start server:
+###    API_KEYS="test-api-key-123" JWT_SECRET_KEY="my-secret" ./bin/server
+###
+### 2. Test Private HTTP:
+###    curl -H "X-API-Key: test-api-key-123" http://localhost:8080/api/private/v1/products
+###
+### 3. Test Public HTTP:
+###    TOKEN=$(curl -s -X POST http://localhost:8081/auth/token \
+###      -H "Content-Type: application/json" -d '{"user_id":"user123"}' \
+###      | grep -o '"token":"[^"]*"' | cut -d'"' -f4)
+###    curl -H "Authorization: Bearer $TOKEN" http://localhost:8081/api/v1/products
+###
+### 4. Test Private gRPC:
+###    grpcurl -plaintext localhost:8080 product.v1.ProductService/ListProducts
+###
+### 5. Test Public gRPC:
+###    grpcurl -plaintext localhost:8081 product.v1.ProductService/ListProducts
+###

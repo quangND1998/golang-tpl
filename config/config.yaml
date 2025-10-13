@@ -1,0 +1,75 @@
+server:
+  name: go125-service
+  public_port: 8080    # Public HTTP Gateway (Web/App clients + JWT Auth)
+  private_port: 8081   # Private HTTP Gateway (Partner clients + API-Key Auth)  
+  internal_port: 9090  # Internal gRPC Server (Direct gRPC + Smart Interceptors)
+  read_timeout: 30s
+  write_timeout: 30s
+  shutdown_timeout: 5s
+  
+  # Enable HTTP and gRPC separately
+  http_enabled: true
+  grpc_enabled: true
+
+database:
+  # SQL Database (MySQL)
+  mysql:
+    host: localhost
+    port: 3306
+    database: go125_db
+    username: root
+    password: secret
+    max_open_conns: 25
+    max_idle_conns: 5
+    conn_max_lifetime: 5m
+    timeout: 10s
+    
+  # NoSQL Database (MongoDB)
+  mongodb:
+    uri: mongodb://localhost:27017
+    database: go125_db
+    timeout: 10s
+    min_pool_size: 10
+    max_pool_size: 100
+
+
+logging:
+  level: debug
+  format: json  # json or text
+  add_source: true
+  
+cors:
+  allowed_origins:
+    - "*"
+  allowed_methods:
+    - GET
+    - POST
+    - PUT
+    - DELETE
+    - OPTIONS
+  allowed_headers:
+    - "*"
+  allow_credentials: true
+
+# Authentication Configuration
+# your-super-secret-jwt-key-that-is-at-least-32-characters-long
+# key length > 16
+auth:
+  jwt:
+    secret_key: "your-super-secret-jwt-key-that-is-at-least-32-characters-long"
+    issuer: "go125-service"
+    expiration_time: "24h"
+  api_key:
+    header_name: "X-API-Key"
+    keys:
+      # Partner A - Full access
+      - "partner-a-super-secret-api-key-with-full-access-permissions"
+      # Partner B - Read-only access  
+      - "partner-b-readonly-api-key-for-data-access-only"
+      # Partner C - Limited access
+      - "partner-c-limited-api-key-for-specific-services"
+      # Internal service - High privileges
+      - "internal-service-api-key-with-high-privileges"
+      # Testing/Development
+      - "test-api-key-for-development-and-testing-purposes"
+# check done
