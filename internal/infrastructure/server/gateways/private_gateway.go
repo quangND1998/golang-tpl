@@ -18,7 +18,6 @@ import (
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/internal/infrastructure/server/connections"
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/internal/infrastructure/server/middleware"
 	"gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/pkg/logger"
-	authv1 "gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/pkg/pb/auth/v1"
 	productv1 "gitlab.saobang.vn/nextpay1/nextlend/go/go125-tpl/pkg/pb/product/v1"
 )
 
@@ -164,16 +163,11 @@ func (g *PrivateGateway) registerGRPCGatewayRoutes() error {
 		return fmt.Errorf("failed to register ProductQueryService: %w", err)
 	}
 
-	// Register Auth Service
-	if err := authv1.RegisterAuthServiceHandlerFromEndpoint(ctx, mux, endpoint, opts); err != nil {
-		return fmt.Errorf("failed to register AuthService: %w", err)
-	}
-
 	g.logger.Info("gRPC Gateway services registered for private access",
-		"services", []string{"ProductCommandService", "ProductQueryService", "AuthService"})
+		"services", []string{"ProductCommandService", "ProductQueryService"})
 
-	// Add gRPC gateway routes to Gin
-	g.httpEngine.Any("/api/private/*path", gin.WrapH(mux))
+	// Add gRPC gateway routes to Gin - Direct mapping to /api/v1/products
+	g.httpEngine.Any("/api/*path", gin.WrapH(mux))
 
 	g.logger.Info("Private HTTP Gateway routes registered", "port", g.port)
 	return nil

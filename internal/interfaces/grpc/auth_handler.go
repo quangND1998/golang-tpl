@@ -139,31 +139,6 @@ func (h *AuthHandler) ValidateToken(ctx context.Context, req *authv1.ValidateTok
 	}, nil
 }
 
-// GenerateAPIKey generates a new API key (admin only)
-func (h *AuthHandler) GenerateAPIKey(ctx context.Context, req *authv1.GenerateAPIKeyRequest) (*authv1.GenerateAPIKeyResponse, error) {
-	h.logger.InfoContext(ctx, "Generate API key request received", "name", req.Name)
-
-	if req.Name == "" {
-		return nil, status.Error(codes.InvalidArgument, "name is required")
-	}
-
-	// TODO: Check if user has admin permissions
-
-	// Generate API key
-	expiresAt := req.ExpiresAt.AsTime()
-	apiKeyInfo, err := h.authService.GenerateAPIKey(ctx, req.Name, req.Description, req.Permissions, expiresAt)
-	if err != nil {
-		h.logger.ErrorContext(ctx, "Failed to generate API key", "error", err)
-		return nil, status.Error(codes.Internal, "failed to generate API key")
-	}
-
-	return &authv1.GenerateAPIKeyResponse{
-		ApiKey:    apiKeyInfo.APIKey,
-		KeyId:     apiKeyInfo.KeyID,
-		CreatedAt: timestamppb.New(apiKeyInfo.CreatedAt),
-		ExpiresAt: timestamppb.New(apiKeyInfo.ExpiresAt),
-	}, nil
-}
 
 // extractTokenFromMetadata extracts JWT token from gRPC metadata
 func extractTokenFromMetadata(ctx context.Context) string {

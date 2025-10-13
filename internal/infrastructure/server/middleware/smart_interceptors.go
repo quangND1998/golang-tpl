@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"context"
+	"strings"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -24,6 +25,7 @@ type SmartInterceptors struct {
 
 // NewSmartInterceptors creates a new smart interceptors instance
 func NewSmartInterceptors(logger *logger.Logger, authService *appservice.AuthService) *SmartInterceptors {
+	logger.Info("Smart Interceptors initialized", "auth_service_available", authService != nil)
 	return &SmartInterceptors{
 		logger:      logger,
 		authService: authService,
@@ -101,9 +103,15 @@ func (s *SmartInterceptors) StreamInterceptor() grpc.StreamServerInterceptor {
 }
 
 // handlePublicHTTP handles requests from public HTTP gateway (port 8080)
-// Validates JWT token from x-jwt header
+// Validates JWT token from x-jwt header (skip for auth endpoints)
 func (s *SmartInterceptors) handlePublicHTTP(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (interface{}, error) {
 	s.logger.Debug("Handling public HTTP request", "method", info.FullMethod)
+
+	// Skip authentication for auth service endpoints
+	if strings.Contains(info.FullMethod, "AuthService") {
+		s.logger.Debug("Skipping authentication for auth service", "method", info.FullMethod)
+		return handler(ctx, req)
+	}
 
 	// Get JWT token from metadata
 	md, _ := metadata.FromIncomingContext(ctx)
@@ -122,7 +130,11 @@ func (s *SmartInterceptors) handlePublicHTTP(ctx context.Context, req interface{
 	// Validate JWT token
 	claims, err := s.authService.ValidateJWT(jwtToken)
 	if err != nil {
-		s.logger.Warn("JWT validation failed for public HTTP request", "method", info.FullMethod, "error", err)
+		s.logger.Warn("JWT validation failed for public HTTP request", 
+			"method", info.FullMethod, 
+			"error", err,
+			"token_length", len(jwtToken),
+			"auth_service_available", s.authService != nil)
 		return nil, status.Error(codes.Unauthenticated, "invalid JWT token")
 	}
 
@@ -156,7 +168,11 @@ func (s *SmartInterceptors) handlePrivateHTTP(ctx context.Context, req interface
 	// Validate API key
 	keyInfo, err := s.authService.ValidateAPIKey(apiKey)
 	if err != nil {
-		s.logger.Warn("API key validation failed for private HTTP request", "method", info.FullMethod, "error", err)
+		s.logger.Warn("API key validation failed for private HTTP request", 
+			"method", info.FullMethod, 
+			"error", err,
+			"api_key_length", len(apiKey),
+			"auth_service_available", s.authService != nil)
 		return nil, status.Error(codes.Unauthenticated, "invalid API key")
 	}
 
@@ -190,7 +206,11 @@ func (s *SmartInterceptors) handleDirectGRPC(ctx context.Context, req interface{
 	// Validate API key
 	keyInfo, err := s.authService.ValidateAPIKey(apiKey)
 	if err != nil {
-		s.logger.Warn("API key validation failed for direct gRPC request", "method", info.FullMethod, "error", err)
+		s.logger.Warn("API key validation failed for direct gRPC request", 
+			"method", info.FullMethod, 
+			"error", err,
+			"api_key_length", len(apiKey),
+			"auth_service_available", s.authService != nil)
 		return nil, status.Error(codes.Unauthenticated, "invalid API key")
 	}
 

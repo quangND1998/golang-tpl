@@ -40,13 +40,6 @@ service AuthService {
     };
   }
 
-  // GenerateAPIKey generates a new API key (admin only)
-  rpc GenerateAPIKey(GenerateAPIKeyRequest) returns (GenerateAPIKeyResponse) {
-    option (google.api.http) = {
-      post: "/api/v1/auth/api-key"
-      body: "*"
-    };
-  }
 }
 
 // LoginRequest contains user credentials
@@ -111,19 +104,4 @@ message ValidateTokenResponse {
   google.protobuf.Timestamp expires_at = 3;
 }
 
-// GenerateAPIKeyRequest for generating new API key
-message GenerateAPIKeyRequest {
-  string name = 1;
-  string description = 2;
-  repeated string permissions = 3;
-  google.protobuf.Timestamp expires_at = 4;
-}
-
-// GenerateAPIKeyResponse contains generated API key
-message GenerateAPIKeyResponse {
-  string api_key = 1;
-  string key_id = 2;
-  google.protobuf.Timestamp created_at = 3;
-  google.protobuf.Timestamp expires_at = 4;
-}
 

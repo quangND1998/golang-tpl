@@ -68,11 +68,10 @@ func (s *GRPCServer) Start() error {
 		),
 	)
 
-	// Setup health server
-	//todonamdam: nó hoạt động thế nào ? đã triển khai xong chưa ?
-	if err := s.setupHealthServer(); err != nil {
-		return fmt.Errorf("failed to setup health server: %w", err)
-	}
+	// Setup health server - Disabled as per requirement
+	// if err := s.setupHealthServer(); err != nil {
+	// 	return fmt.Errorf("failed to setup health server: %w", err)
+	// }
 
 	// Register services
 	//todonamdam: chưa có register ?

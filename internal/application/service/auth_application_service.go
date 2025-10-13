@@ -345,19 +345,3 @@ func (a *AuthService) ValidateToken(ctx context.Context, token string) (*JWTClai
 	return a.ValidateJWT(token)
 }
 
-// GenerateAPIKey generates a new API key for testing purposes
-func (a *AuthService) GenerateAPIKey(ctx context.Context, name, description string, permissions []string, expiresAt time.Time) (*APIKeyInfo, error) {
-	// In production, this should generate a secure API key and store in database
-	apiKey := fmt.Sprintf("ak_%s_%d", name, time.Now().Unix())
-
-	return &APIKeyInfo{
-		Key:         apiKey,
-		APIKey:      apiKey,
-		KeyID:       fmt.Sprintf("key_%d", time.Now().Unix()),
-		PartnerID:   name,
-		IsActive:    true,
-		ExpiresAt:   expiresAt,
-		CreatedAt:   time.Now(),
-		Permissions: permissions,
-	}, nil
-}
